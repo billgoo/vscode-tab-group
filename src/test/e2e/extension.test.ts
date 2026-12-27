@@ -796,7 +796,7 @@ suite('Tab Group extension', () => {
     }
   });
 
-  test('derives nested folder trees for root and grouped tabs', async () => {
+  test('derives one unified folder tree for root and grouped tabs', async () => {
     const extension = vscode.extensions.getExtension('jiapeiyao.tab-group');
     assert.ok(extension, 'The Tab Group extension should be available to the extension host.');
     await extension.activate();
@@ -853,42 +853,30 @@ suite('Tab Group extension', () => {
 
       const rootItems = treeDataProvider.getChildren();
       assert.ok(rootItems);
-      assert.equal(rootItems.length, 3);
+      assert.equal(rootItems.length, 2);
       assert.equal(isFolder(rootItems[0]), true);
       assert.equal(rootItems[1], externalTab);
-      assert.equal(rootItems[2], group);
 
-      const rootDirectory = rootItems[0] as Folder;
-      const rootSource = rootDirectory.children[0] as Folder;
-      const rootProviders = rootSource.children[0] as Folder;
-      assert.equal(rootDirectory.label, directoryName);
-      assert.equal(rootSource.label, 'src');
-      assert.equal(rootProviders.label, 'providers');
-      assert.equal(rootProviders.children[0], firstTab);
+      const sharedFolder = rootItems[0] as Folder;
+      assert.equal(sharedFolder.label, `${directoryName}/src/providers`);
+      assert.deepStrictEqual(sharedFolder.path, [directoryName, 'src', 'providers']);
+      assert.deepStrictEqual(sharedFolder.children, [firstTab, groupedTab]);
       const firstParent = treeDataProvider.getParent(firstTab);
       assert.ok(firstParent && isFolder(firstParent));
-      assert.equal(firstParent.id, rootProviders.id);
-      const rootParent = treeDataProvider.getParent(rootProviders);
-      assert.ok(rootParent && isFolder(rootParent));
-      assert.equal(rootParent.id, rootSource.id);
-      assert.equal(treeDataProvider.getParent(externalTab), undefined);
-      assert.equal(treeDataProvider.getTreeItem(externalTab).tooltip, externalUri.fsPath);
-
-      const groupItems = treeDataProvider.getChildren(group);
-      assert.ok(groupItems);
-      assert.equal(groupItems.length, 1);
-      const groupDirectory = groupItems[0] as Folder;
-      const groupSource = groupDirectory.children[0] as Folder;
-      const groupProviders = groupSource.children[0] as Folder;
-      assert.equal(groupDirectory.label, directoryName);
-      assert.equal(groupSource.label, 'src');
-      assert.equal(groupDirectory.groupId, group.id);
-      assert.equal(groupProviders.children[0], groupedTab);
+      assert.equal(firstParent.id, sharedFolder.id);
       const groupedParent = treeDataProvider.getParent(groupedTab);
       assert.ok(groupedParent && isFolder(groupedParent));
-      assert.equal(groupedParent.id, groupProviders.id);
+      assert.equal(groupedParent.id, sharedFolder.id);
+      assert.equal(treeDataProvider.getParent(sharedFolder), undefined);
+      assert.equal(treeDataProvider.getParent(externalTab), undefined);
+      assert.equal(treeDataProvider.getTreeItem(externalTab).tooltip, externalUri.fsPath);
+      assert.deepStrictEqual(treeDataProvider.getTabsUnderFolderPath([directoryName]), [
+        firstTab,
+        groupedTab,
+      ]);
+      assert.equal(treeDataProvider.getChildren(group), null);
 
-      assert.ok(treeDataProvider.getExpandableItems().length >= 6);
+      assert.equal(treeDataProvider.getExpandableItems().length, 1);
       treeDataProvider.toggleSortMode(true);
       assert.equal(treeDataProvider.isSortMode(), false);
 
@@ -993,9 +981,9 @@ suite('Tab Group extension', () => {
 
     const folder: Folder = {
       type: TreeItemType.Folder,
-      id: 'folder:root',
+      id: 'folder:["root"]',
       label: 'root',
-      groupId: null,
+      path: ['root'],
       children: [],
     };
     await vscode.commands.executeCommand('tabsTreeView.sortTabsAscending', folder);
@@ -1338,7 +1326,12 @@ suite('Tab Group extension', () => {
       assert.ok(initialRootItems);
       assert.equal(isFolder(initialRootItems[0]), true);
       const initialRootFolder = initialRootItems[0] as Folder;
-      assert.deepStrictEqual(initialRootFolder.children, [rootZuluTab, rootAlphaTab]);
+      assert.deepStrictEqual(initialRootFolder.children, [
+        rootZuluTab,
+        groupedDeltaTab,
+        groupedBravoTab,
+        rootAlphaTab,
+      ]);
 
       assert.equal(treeDataProvider.sortTabs('ascending'), true);
       assert.deepStrictEqual(treeDataProvider.getState(), [rootAlphaTab, group, rootZuluTab]);
@@ -1348,19 +1341,17 @@ suite('Tab Group extension', () => {
       assert.equal(isFolder(ascendingRootItems[0]), true);
       assert.deepStrictEqual((ascendingRootItems[0] as Folder).children, [
         rootAlphaTab,
+        groupedBravoTab,
+        groupedDeltaTab,
         rootZuluTab,
       ]);
       assert.deepStrictEqual(treeDataProvider.getChildren(initialRootFolder), [
         rootAlphaTab,
-        rootZuluTab,
-      ]);
-      const ascendingGroupItems = treeDataProvider.getChildren(group);
-      assert.ok(ascendingGroupItems);
-      assert.equal(isFolder(ascendingGroupItems[0]), true);
-      assert.deepStrictEqual((ascendingGroupItems[0] as Folder).children, [
         groupedBravoTab,
         groupedDeltaTab,
+        rootZuluTab,
       ]);
+      assert.equal(treeDataProvider.getChildren(group), null);
 
       assert.equal(treeDataProvider.sortTabs('descending'), true);
       assert.deepStrictEqual(treeDataProvider.getState(), [rootZuluTab, group, rootAlphaTab]);
@@ -1370,15 +1361,11 @@ suite('Tab Group extension', () => {
       assert.equal(isFolder(descendingRootItems[0]), true);
       assert.deepStrictEqual((descendingRootItems[0] as Folder).children, [
         rootZuluTab,
-        rootAlphaTab,
-      ]);
-      const descendingGroupItems = treeDataProvider.getChildren(group);
-      assert.ok(descendingGroupItems);
-      assert.equal(isFolder(descendingGroupItems[0]), true);
-      assert.deepStrictEqual((descendingGroupItems[0] as Folder).children, [
         groupedDeltaTab,
         groupedBravoTab,
+        rootAlphaTab,
       ]);
+      assert.equal(treeDataProvider.getChildren(group), null);
 
       assert.equal(treeDataProvider.sortTabs('ascending', group), true);
       assert.deepStrictEqual(treeDataProvider.getState(), [rootZuluTab, group, rootAlphaTab]);

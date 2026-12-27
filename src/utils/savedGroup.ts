@@ -29,6 +29,15 @@ export function getSavedGroupName(label: string): string {
   return name || 'untitled';
 }
 
+export function createFolderSnapshotSource(folderPath: readonly string[]): SavedGroupSource {
+  return {
+    id: `saved-folder:${JSON.stringify(folderPath)}`,
+    label: folderPath.join('/'),
+    colorId: '',
+    collapsed: false,
+  };
+}
+
 export function sortSavedGroups(
   savedGroups: readonly SavedGroup[],
   direction: TabSortDirection,

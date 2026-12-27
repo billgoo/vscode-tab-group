@@ -4,6 +4,7 @@ import {
   createFileTree,
   findLongestCommonFilePathPrefixIndex,
   getFilePathDescription,
+  getTabsUnderFolderPath,
 } from '../utils/fileTree';
 
 function createTab(id: string): Tab {
@@ -11,7 +12,7 @@ function createTab(id: string): Tab {
 }
 
 describe('file tree', () => {
-  test('groups tabs into nested folders while preserving tab order', () => {
+  test('uses the shared directory prefix as a compact root while preserving tab order', () => {
     const firstTab = createTab('first');
     const secondTab = createTab('second');
     const rootTab = createTab('root');
@@ -28,22 +29,45 @@ describe('file tree', () => {
 
     expect(tree).toHaveLength(2);
     expect(isFolder(tree[0])).toBe(true);
-    const sourceFolder = tree[0] as Folder;
-    expect(sourceFolder.label).toBe('src');
-    expect(sourceFolder.children).toHaveLength(1);
-    expect(isFolder(sourceFolder.children[0])).toBe(true);
-    expect((sourceFolder.children[0] as Folder).children).toEqual([firstTab, secondTab]);
+    const sharedFolder = tree[0] as Folder;
+    expect(sharedFolder.label).toBe('src/providers');
+    expect(sharedFolder.path).toEqual(['src', 'providers']);
+    expect(sharedFolder.children).toEqual([firstTab, secondTab]);
     expect(tree[1]).toBe(rootTab);
   });
 
-  test('keeps folders scoped to their group', () => {
-    const tab = createTab('tab');
-    const rootTree = createFileTree([tab], () => ['src', 'index.ts']);
-    const groupTree = createFileTree([tab], () => ['src', 'index.ts'], 'group');
+  test('shows branching levels below the shared prefix without repeating ancestors', () => {
+    const firstTab = createTab('first');
+    const secondTab = createTab('second');
+    const tempTab = createTab('temp');
 
-    expect((rootTree[0] as Folder).id).not.toBe((groupTree[0] as Folder).id);
-    expect((rootTree[0] as Folder).groupId).toBeNull();
-    expect((groupTree[0] as Folder).groupId).toBe('group');
+    const tree = createFileTree(
+      [firstTab, secondTab, tempTab],
+      tab =>
+        ({
+          first: ['project', 'docs', '.prompts', 'a.md'],
+          second: ['project', 'docs', 'dsa', 'b.md'],
+          temp: ['project', 'tmp', 'notes.md'],
+        })[tab.id],
+    );
+
+    expect(tree).toHaveLength(1);
+    expect((tree[0] as Folder).label).toBe('project');
+    expect((tree[0] as Folder).children.map(child => (child as Folder).label)).toEqual([
+      'docs',
+      'tmp',
+    ]);
+    const docs = (tree[0] as Folder).children[0] as Folder;
+    expect(docs.path).toEqual(['project', 'docs']);
+    expect(docs.children.map(child => (child as Folder).label)).toEqual(['.prompts', 'dsa']);
+  });
+
+  test('identifies folders by their real path rather than by group', () => {
+    const tab = createTab('tab');
+    const tree = createFileTree([tab], () => ['docs', 'dsa', 'record.md']);
+
+    expect((tree[0] as Folder).id).toBe('folder:["docs","dsa"]');
+    expect((tree[0] as Folder).path).toEqual(['docs', 'dsa']);
   });
 
   test('leaves tabs without a directory as direct children', () => {
@@ -51,6 +75,43 @@ describe('file tree', () => {
 
     expect(createFileTree([tab], () => ['README.md'])).toEqual([tab]);
     expect(createFileTree([tab], () => undefined)).toEqual([tab]);
+  });
+
+  test('preserves the order of non-path tabs relative to folders', () => {
+    const systemTab = createTab('system');
+    const fileTab = createTab('file');
+
+    const tree = createFileTree(
+      [systemTab, fileTab],
+      tab => ({ system: undefined, file: ['docs', 'a.md'] })[tab.id],
+    );
+
+    expect(tree).toHaveLength(2);
+    expect(tree[0]).toBe(systemTab);
+    expect((tree[1] as Folder).label).toBe('docs');
+  });
+});
+
+describe('tabs under folder path', () => {
+  test('collects tabs recursively from the real directory across groups', () => {
+    const tabs = [
+      { ...createTab('prompt'), groupId: null },
+      { ...createTab('concepts'), groupId: 'group-1' },
+      { ...createTab('record'), groupId: 'group-1' },
+      { ...createTab('temp'), groupId: null },
+    ];
+    const paths: Record<string, string[]> = {
+      prompt: ['docs', '.prompts', 'prompt.md'],
+      concepts: ['docs', 'dsa', 'concepts.md'],
+      record: ['docs', 'dsa', 'record.md'],
+      temp: ['tmp', 'notes.md'],
+    };
+
+    expect(getTabsUnderFolderPath(tabs, tab => paths[tab.id], ['docs'])).toEqual(tabs.slice(0, 3));
+    expect(getTabsUnderFolderPath(tabs, tab => paths[tab.id], ['docs', 'dsa'])).toEqual(
+      tabs.slice(1, 3),
+    );
+    expect(getTabsUnderFolderPath(tabs, tab => paths[tab.id], [])).toEqual(tabs);
   });
 });
 
