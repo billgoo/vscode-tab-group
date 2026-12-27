@@ -148,7 +148,7 @@
       {
         "command": "tabsTreeView.savedTab.delete",
         "title": "Remove from Saved Group...",
-        "icon": "$(trash)"
+        "icon": "$(close)"
       },
       {
         "command": "tabsTreeView.savedGroups.restoreAll",
