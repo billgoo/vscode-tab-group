@@ -268,6 +268,11 @@ suite('Tab Group extension', () => {
         when: groupWhen,
         groups: ['inline@5', '2_close@0'],
       },
+      {
+        command: 'tabsTreeView.savedTab.delete',
+        when: "view == savedGroupsTreeView && viewItem == 'saved-tab'",
+        groups: ['inline@1', '2_close@0'],
+      },
     ];
 
     for (const { command, when, groups } of actions) {
@@ -436,6 +441,7 @@ suite('Tab Group extension', () => {
     assert.ok(commands.includes('tabsTreeView.group.save'));
     assert.ok(commands.includes('tabsTreeView.savedGroup.restore'));
     assert.ok(commands.includes('tabsTreeView.savedGroup.delete'));
+    assert.ok(commands.includes('tabsTreeView.savedTab.delete'));
     assert.ok(commands.includes('tabsTreeView.savedGroups.restoreAll'));
     assert.ok(commands.includes('tabsTreeView.savedGroups.deleteAll'));
     assert.ok(commands.includes('tabsTreeView.savedGroups.sortAscending'));

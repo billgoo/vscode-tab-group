@@ -72,6 +72,18 @@ export function upsertSavedGroupSnapshot(
   };
 }
 
+export function removeSavedTabFromGroup(
+  savedGroups: readonly SavedGroup[],
+  savedGroupId: string,
+  savedTabId: string,
+): readonly SavedGroup[] {
+  return savedGroups.map(savedGroup =>
+    savedGroup.id === savedGroupId
+      ? { ...savedGroup, tabs: savedGroup.tabs.filter(tab => tab.id !== savedTabId) }
+      : savedGroup,
+  );
+}
+
 export function updateSavedGroupSnapshotName(
   savedGroups: readonly SavedGroup[],
   sourceGroupId: string,

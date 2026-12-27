@@ -120,6 +120,7 @@ In a test repository with the separate review and required-check rulesets, verif
 - Run **Developer: Reload Window** and confirm the snapshot remains available in the restore picker.
 - Rename or remove one saved file, restore the snapshot, and confirm the available files reopen, a warning appears, and the snapshot remains available.
 - Use the snapshot's trash action in the **Saved Groups** panel, confirm deletion, and verify it no longer appears in the panel or restore picker.
+- Hover a saved file inside an expanded snapshot and use the close action, confirm the remaining tab count decreases while the open editor and file on disk are untouched, and confirm the snapshot updates in place on re-save. Remove the last saved file and confirm the confirmation prompt deletes the whole snapshot; cancel and confirm the snapshot is unchanged.
 - Create two non-overlapping snapshots, use **Restore All Saved Groups** from the Saved Groups panel toolbar, and confirm both restore. When snapshots share a tab, confirm the shared tab remains in the first saved group shown in the panel.
 - Sort snapshots in the Saved Groups panel, then use **Restore All Saved Groups** and confirm the sorted first snapshot wins when snapshots share a tab.
 - Include a missing file in a snapshot, use **Restore All Saved Groups**, and confirm the final warning reports the failed saved tab.
