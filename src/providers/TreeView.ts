@@ -28,6 +28,7 @@ import {
   findSavedGroupForSource,
   filterRestorableTabs,
   getSavedGroupName,
+  removeSavedTabFromGroup,
   sortSavedGroups as sortSavedGroupSnapshots,
   upsertSavedGroupSnapshot,
   updateSavedGroupSnapshotName,
@@ -293,6 +294,17 @@ export class TabsView extends Disposable {
     this._register(
       vscode.commands.registerCommand('tabsTreeView.savedGroup.delete', (savedGroup?: SavedGroup) =>
         this.deleteSavedGroup(savedGroup),
+      ),
+    );
+
+    this._register(
+      vscode.commands.registerCommand(
+        'tabsTreeView.savedTab.delete',
+        (item?: SavedGroupsTreeItem) => {
+          if (item && 'savedTab' in item) {
+            return this.deleteSavedTab(item.savedGroup, item.savedTab);
+          }
+        },
       ),
     );
 
@@ -843,6 +855,33 @@ export class TabsView extends Disposable {
       savedGroups => savedGroups.filter(candidate => candidate.id !== savedGroup.id),
       `Deleted saved tab group "${savedGroup.name}".`,
       `Could not delete tab group "${savedGroup.name}".`,
+    );
+  }
+
+  private async deleteSavedTab(savedGroup: SavedGroup, savedTab: SavedTab): Promise<void> {
+    const label = getSavedTabLabel(savedTab);
+    if (savedGroup.tabs.length <= 1) {
+      const choice = await vscode.window.showWarningMessage(
+        `Remove the last file from saved group "${savedGroup.name}"? This also deletes the saved group.`,
+        { modal: true },
+        'Delete',
+      );
+      if (choice !== 'Delete') {
+        return;
+      }
+
+      await this.saveSavedGroups(
+        savedGroups => savedGroups.filter(candidate => candidate.id !== savedGroup.id),
+        `Deleted saved tab group "${savedGroup.name}".`,
+        `Could not delete tab group "${savedGroup.name}".`,
+      );
+      return;
+    }
+
+    await this.saveSavedGroups(
+      savedGroups => removeSavedTabFromGroup(savedGroups, savedGroup.id, savedTab.id),
+      `Removed "${label}" from saved group "${savedGroup.name}".`,
+      `Could not remove "${label}" from saved group "${savedGroup.name}".`,
     );
   }
 

@@ -146,6 +146,11 @@
         "icon": "$(trash)"
       },
       {
+        "command": "tabsTreeView.savedTab.delete",
+        "title": "Remove from Saved Group...",
+        "icon": "$(close)"
+      },
+      {
         "command": "tabsTreeView.savedGroups.restoreAll",
         "title": "Restore All Saved Groups",
         "icon": "$(folder-opened)"
@@ -341,6 +346,16 @@
           "command": "tabsTreeView.savedGroup.delete",
           "when": "view == savedGroupsTreeView && viewItem == 'saved-group'",
           "group": "inline@1"
+        },
+        {
+          "command": "tabsTreeView.savedTab.delete",
+          "when": "view == savedGroupsTreeView && viewItem == 'saved-tab'",
+          "group": "inline@1"
+        },
+        {
+          "command": "tabsTreeView.savedTab.delete",
+          "when": "view == savedGroupsTreeView && viewItem == 'saved-tab'",
+          "group": "2_close@0"
         }
       ],
       "view/title": [

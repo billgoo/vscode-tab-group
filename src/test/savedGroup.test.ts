@@ -4,6 +4,7 @@ import { Group, TreeItemType } from '../models/types';
 import {
   createSavedGroupSnapshot,
   filterRestorableTabs,
+  removeSavedTabFromGroup,
   sortSavedGroups,
   updateSavedGroupSnapshotName,
   upsertSavedGroupSnapshot,
@@ -97,6 +98,25 @@ describe('saved group snapshots', () => {
       updated: true,
     });
     expect(snapshotUpdate.savedGroups).toEqual([snapshotUpdate.savedGroup]);
+  });
+
+  test('removes a single saved tab without affecting other tabs or groups', () => {
+    const secondTab = {
+      kind: 'text' as const,
+      id: 'second-file-id',
+      uri: 'file:///workspace/second.ts',
+    };
+    const firstGroup: SavedGroup = {
+      ...createSavedGroupSnapshot(createGroup({ id: 'first-group' }), [...tabs, secondTab]),
+    };
+    const otherGroup: SavedGroup = {
+      ...createSavedGroupSnapshot(createGroup({ id: 'other-group' }), tabs),
+    };
+
+    const updated = removeSavedTabFromGroup([firstGroup, otherGroup], 'first-group', tabs[0].id);
+
+    expect(updated).toEqual([{ ...firstGroup, tabs: [secondTab] }, otherGroup]);
+    expect(firstGroup.tabs).toHaveLength(2);
   });
 
   test('updates a saved snapshot title from the live group name', () => {
