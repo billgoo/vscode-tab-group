@@ -25,7 +25,7 @@ import {
   TabSortDirection,
   TabSortKey,
 } from '../utils/tabSort';
-import { createFileTree, FileTreeItem } from '../utils/fileTree';
+import { createFileTree, FileTreeItem, getTabsUnderFolderPath } from '../utils/fileTree';
 
 export function getNativeTabs(tab: Tab): vscode.Tab[] {
   const currentNativeTabs = vscode.window.tabGroups.all.flatMap(tabGroup => tabGroup.tabs);
@@ -67,19 +67,17 @@ export class TreeDataProvider
       return this.getCurrentFolder(element)?.children ?? null;
     }
 
-    if (element && isSlot(element)) {
+    if (element && (isSlot(element) || isTab(element))) {
       return null;
+    }
+
+    if (this.viewMode === 'tree') {
+      return element ? null : this.createUnifiedTree();
     }
 
     const children = this.treeState.getChildren(element);
     if (children === null) {
       return null;
-    }
-
-    if (this.viewMode === 'tree') {
-      return element && isGroup(element)
-        ? createFileTree(element.children, tab => this.getTabPath(tab), element.id)
-        : this.createRootTree(children);
     }
 
     if (this.sortMode && children.length > 0) {
@@ -168,7 +166,7 @@ export class TreeDataProvider
 
   getParent(element: TreeElement): TreeElement | undefined {
     if (this.viewMode === 'tree' && (isTab(element) || isFolder(element))) {
-      return this.getTreeParent(element);
+      return this.findFileTreeParent(this.getFileTree(), element);
     }
 
     return isTab(element) || isGroup(element) ? this.treeState.getParent(element) : undefined;
@@ -519,41 +517,26 @@ export class TreeDataProvider
     }
   }
 
-  private createRootTree(children: Array<Tab | Group>): Array<TreeElement> {
-    const fileTree = createFileTree(children.filter(isTab), tab => this.getTabPath(tab), null);
-    const treeItems = [...children.filter(isGroup), ...fileTree].map(item => ({
-      item,
-      index: children.indexOf(isGroup(item) ? item : this.getFirstTab(item)),
-    }));
-
-    return treeItems.sort((left, right) => left.index - right.index).map(({ item }) => item);
+  private createUnifiedTree(): FileTreeItem[] {
+    return createFileTree(this.getLeafNodes(this.treeState.getState()), tab =>
+      this.getTabPath(tab),
+    );
   }
 
-  private getFirstTab(item: FileTreeItem): Tab {
-    return isTab(item) ? item : this.getFirstTab(item.children[0]);
-  }
-
-  private getTreeParent(element: Tab | Folder): Group | Folder | undefined {
-    const group = element.groupId === null ? undefined : this.treeState.getGroup(element.groupId);
-    const fileTree = this.getFileTree(element.groupId);
-    return this.findFileTreeParent(fileTree, element) ?? group;
+  public getTabsUnderFolderPath(folderPath: readonly string[]): Tab[] {
+    return getTabsUnderFolderPath(
+      this.getLeafNodes(this.treeState.getState()),
+      tab => this.getTabPath(tab),
+      folderPath,
+    );
   }
 
   private getCurrentFolder(folder: Folder): Folder | undefined {
-    return this.findFileTreeFolder(this.getFileTree(folder.groupId), folder.id);
+    return this.findFileTreeFolder(this.getFileTree(), folder.id);
   }
 
-  private getFileTree(groupId: string | null): FileTreeItem[] {
-    if (groupId === null) {
-      return createFileTree(
-        (this.treeState.getChildren() ?? []).filter(isTab),
-        tab => this.getTabPath(tab),
-        null,
-      );
-    }
-
-    const group = this.treeState.getGroup(groupId);
-    return group ? createFileTree(group.children, tab => this.getTabPath(tab), group.id) : [];
+  private getFileTree(): FileTreeItem[] {
+    return this.createUnifiedTree();
   }
 
   private findFileTreeFolder(items: readonly FileTreeItem[], folderId: string): Folder | undefined {

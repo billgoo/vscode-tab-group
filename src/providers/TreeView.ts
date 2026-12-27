@@ -8,7 +8,6 @@ import { asPromise } from '../utils/async';
 import {
   Folder,
   Group,
-  isFolder,
   isGroup,
   isTab,
   Tab,
@@ -25,6 +24,7 @@ import { ContextKeys, setContext } from '../utils/context';
 import { GroupColorId, groupColorOptions } from '../utils/color';
 import { getSavedTabId, getSavedTabLabel, getSavedTabUri } from '../utils/savedTab';
 import {
+  createFolderSnapshotSource,
   findSavedGroupForSource,
   filterRestorableTabs,
   getSavedGroupName,
@@ -600,29 +600,13 @@ export class TabsView extends Disposable {
   }
 
   private async saveFolder(folder: Folder): Promise<void> {
-    const tabs = this.collectFolderTabs(folder);
+    const tabs = this.treeDataProvider.getTabsUnderFolderPath(folder.path);
     if (tabs.length === 0) {
       void vscode.window.showWarningMessage('Cannot save a folder that contains no tabs.');
       return;
     }
 
-    await this.saveTabsAsGroup(
-      { id: `saved-folder:${folder.id}`, label: folder.label, colorId: '', collapsed: false },
-      tabs,
-    );
-  }
-
-  private collectFolderTabs(folder: Folder): Tab[] {
-    const tabs: Tab[] = [];
-    for (const child of folder.children) {
-      if (isTab(child)) {
-        tabs.push(child);
-      } else if (isFolder(child)) {
-        tabs.push(...this.collectFolderTabs(child));
-      }
-    }
-
-    return tabs;
+    await this.saveTabsAsGroup(createFolderSnapshotSource(folder.path), tabs);
   }
 
   private async saveTabsAsGroup(
@@ -904,7 +888,10 @@ export class TabsView extends Disposable {
       return;
     }
 
-    const group = this.treeDataProvider.getGroup(tab.groupId);
+    const group =
+      this.treeDataProvider.getViewMode() === 'tree'
+        ? undefined
+        : this.treeDataProvider.getGroup(tab.groupId);
     this.exclusiveHandle.run(() => selectTreeItem(view, tab, group?.collapsed ? group : undefined));
   }
 

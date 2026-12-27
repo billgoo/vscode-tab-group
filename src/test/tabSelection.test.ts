@@ -52,7 +52,7 @@ describe('tab selection utilities', () => {
         type: TreeItemType.Folder,
         id: 'folder',
         label: 'Folder',
-        groupId: null,
+        path: ['Folder'],
         children: [],
       },
     ],

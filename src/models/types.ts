@@ -30,7 +30,7 @@ export type Folder = {
   readonly type: TreeItemType.Folder;
   readonly id: string;
   readonly label: string;
-  readonly groupId: string | null;
+  readonly path: readonly string[];
   readonly children: Array<Folder | Tab>;
 };
 

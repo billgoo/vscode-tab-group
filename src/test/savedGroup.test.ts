@@ -2,6 +2,7 @@ import { describe, expect, test } from '@jest/globals';
 import { SavedGroup } from '../models/SavedGroup';
 import { Group, TreeItemType } from '../models/types';
 import {
+  createFolderSnapshotSource,
   createSavedGroupSnapshot,
   filterRestorableTabs,
   sortSavedGroups,
@@ -50,6 +51,21 @@ describe('saved group snapshots', () => {
 
   test('uses untitled for an unnamed group', () => {
     expect(createSavedGroupSnapshot(createGroup({ label: '   ' }), tabs).name).toBe('untitled');
+  });
+
+  test('identifies folder snapshots by their relative path and displays the path', () => {
+    expect(createFolderSnapshotSource(['docs'])).toEqual({
+      id: 'saved-folder:["docs"]',
+      label: 'docs',
+      colorId: '',
+      collapsed: false,
+    });
+    expect(createFolderSnapshotSource(['docs', 'dsa'])).toEqual({
+      id: 'saved-folder:["docs","dsa"]',
+      label: 'docs/dsa',
+      colorId: '',
+      collapsed: false,
+    });
   });
 
   test('sorts saved groups by display name in both directions', () => {

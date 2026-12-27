@@ -77,9 +77,10 @@ In a test repository with the separate review and required-check rulesets, verif
 
 ### Sorting And Toolbar
 
-- Open the Tabs view title **...** menu, choose **View as Tree**, and confirm resource-backed tabs appear under nested directory nodes inside the root and named groups. Open a resource outside the current workspace and confirm it remains a direct tab item instead of exposing its absolute parent directories; hover it and confirm its full location is available in the tooltip.
+- Open the Tabs view title **...** menu, choose **View as Tree**, and confirm all resource-backed tabs appear in one directory tree, including tabs from named groups, with shared ancestor levels collapsed into a single root and single-child folder chains displayed compactly. Open a resource outside the current workspace and confirm it remains a direct tab item instead of exposing its absolute parent directories; hover it and confirm its full location is available in the tooltip.
 - Confirm the view menu now offers **View as List**, and switch back to verify the flat list is restored. Reload the window and confirm the selected view mode is retained.
 - In Tree view, confirm **Manual Reorder** and its ordered-list icon are unavailable. Switch to List view and confirm they return; predefined URI sort actions remain available in both views.
+- In Tree view with tabs from the same directory split across a live group and the root, use the folder save action on the top-level folder and confirm the snapshot contains every open tab under that real directory and is named with its relative path. Save the same folder again and confirm the existing snapshot updates instead of creating a duplicate.
 - Use **Manual Reorder**, confirm the title becomes **Tabs (Reordering)**, reorder tabs or groups, and select **Done**. Confirm the title returns to **Tabs**. Also confirm switching to Tree view while reordering removes the title suffix.
 - Confirm ordering changes without changing group membership.
 - Try to drop a root tab into a group and a grouped tab onto the root while sorting; confirm both drops are ignored.
